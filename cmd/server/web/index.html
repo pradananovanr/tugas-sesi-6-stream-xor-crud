@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi CRUD Stream XOR • Pelindungan Data Pribadi</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <div class="eyebrow">Tugas Sesi 6 • Kriptografi dan Steganografi</div>
+        <h1>Simulasi CRUD MySQL dengan Stream XOR</h1>
+        <p class="subtitle">Implementasi Kriptografi Simetris untuk Pelindungan Data Pribadi (UU No. 27 Tahun 2022)</p>
+      </div>
+      <div class="status-group">
+        <span id="dbStatusBadge" class="badge badge-loading">Memeriksa MySQL...</span>
+        <span class="badge badge-algo">Algoritma: Stream XOR (Hex)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card key-bar">
+      <div class="key-bar-left">
+        <label for="activeKeyInput" class="key-label">Kunci Simetris Aktif (Secret Key)</label>
+        <div class="key-input-row">
+          <input type="text" id="activeKeyInput" class="input mono" placeholder="Masukkan kunci XOR..." />
+          <button type="button" id="applyKeyBtn" class="btn btn-primary">Terapkan Kunci</button>
+          <button type="button" id="resetKeyBtn" class="btn btn-ghost">Reset Default</button>
+        </div>
+        <p class="hint">
+          Tips demo: Ubah kunci menjadi nilai yang salah (misal <code>SALAH-123</code>) lalu klik <strong>Terapkan Kunci</strong> untuk membuktikan ciphertext di MySQL tidak dapat dibaca tanpa kunci simetris yang sama.
+        </p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Total Record</span>
+          <strong id="statTotal" class="stat-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Data Umum</span>
+          <strong id="statUmum" class="stat-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Data Spesifik</span>
+          <strong id="statSpesifik" class="stat-value">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="crud">Simulasi CRUD Database MySQL</button>
+      <button type="button" class="tab-btn" data-tab="simulator">Simulator Bitwise Stream XOR</button>
+    </div>
+
+    <section id="tab-crud" class="tab-panel active">
+      <div class="toolbar card">
+        <div class="toolbar-left">
+          <button type="button" id="openCreateBtn" class="btn btn-primary">+ Tambah Data (Create)</button>
+          <button type="button" id="seedBtn" class="btn btn-secondary">+ Tambah Sample PDP</button>
+          <button type="button" id="refreshBtn" class="btn btn-ghost">Muat Ulang</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="search" id="searchInput" class="input search-input" placeholder="Cari nama, NIK, email, alamat..." />
+          <select id="viewModeSelect" class="input select-input" aria-label="Mode Tampilan">
+            <option value="both">Tampilan: Plaintext &amp; Ciphertext</option>
+            <option value="plaintext">Tampilan: Plaintext (Dekripsi)</option>
+            <option value="ciphertext">Tampilan: Raw MySQL (Ciphertext Hex)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="keyWarningBanner" class="alert alert-warning hidden">
+        Peringatan: Sebagian/seluruh data menghasilkan byte non-UTF8 saat didekripsi dengan kunci aktif. Kemungkinan kunci yang dimasukkan berbeda dengan kunci saat enkripsi.
+      </div>
+
+      <div class="card table-card">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 60px;">ID</th>
+                <th style="width: 110px;">Kategori</th>
+                <th>Identitas (Nama &amp; NIK)</th>
+                <th>Kontak (Email &amp; No HP)</th>
+                <th>Alamat &amp; Catatan Sensitif</th>
+                <th style="width: 190px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody">
+              <tr>
+                <td colspan="6" class="empty-cell">Memuat data dari MySQL...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-simulator" class="tab-panel">
+      <div class="card sim-card">
+        <div class="sim-header">
+          <div>
+            <h2>Visualizer Operasi Bitwise Stream XOR</h2>
+            <p class="hint">Uji proses enkripsi/dekripsi byte-per-byte seperti pada materi Sesi 4 (<code>Plaintext ⊕ Keystream = Ciphertext</code>).</p>
+          </div>
+          <button type="button" id="presetSlideBtn" class="btn btn-secondary">Muat Contoh Slide (HELLO ⊕ XMCKL)</button>
+        </div>
+
+        <form id="simForm" class="sim-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="simMode">Mode Operasi</label>
+              <select id="simMode" class="input">
+                <option value="encrypt">Enkripsi (Plaintext → Hex Ciphertext)</option>
+                <option value="decrypt">Dekripsi (Hex Ciphertext → Plaintext)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="simKey">Kunci Simetris (Keystream)</label>
+              <input type="text" id="simKey" class="input mono" value="XMCKL" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="simText">Input Teks (Plaintext atau Hex)</label>
+            <input type="text" id="simText" class="input mono" value="HELLO" required />
+          </div>
+          <div class="sim-actions">
+            <button type="submit" class="btn btn-primary">Jalankan Stream XOR</button>
+            <button type="button" id="swapSimBtn" class="btn btn-ghost">Tukar Output ke Input (Uji Simetri)</button>
+          </div>
+        </form>
+
+        <div id="simResultBox" class="sim-result hidden">
+          <div class="sim-output-row">
+            <span class="stat-label">Hasil Output:</span>
+            <code id="simOutputValue" class="output-code"></code>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table trace-table">
+              <thead>
+                <tr>
+                  <th>Byte #</th>
+                  <th>Input (Char)</th>
+                  <th>Input (Dec)</th>
+                  <th>Input (Biner 8-bit)</th>
+                  <th>Key (Char)</th>
+                  <th>Key (Biner 8-bit)</th>
+                  <th>Hasil (Biner 8-bit)</th>
+                  <th>Hasil (Dec)</th>
+                  <th>Hex</th>
+                  <th>ASCII</th>
+                </tr>
+              </thead>
+              <tbody id="simTraceTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="recordModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Tambah Data Pribadi</h2>
+        <button type="button" id="closeModalBtn" class="btn-icon" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="recordForm">
+        <input type="hidden" id="recordId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="namaLengkap">Nama Lengkap *</label>
+            <input type="text" id="namaLengkap" class="input" required placeholder="Contoh: Pradana Novan Rianto" />
+          </div>
+          <div class="form-group">
+            <label for="nik">NIK (16 Digit) *</label>
+            <input type="text" id="nik" class="input mono" required placeholder="Contoh: 3275011204990001" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" class="input" required placeholder="nama@domain.ac.id" />
+          </div>
+          <div class="form-group">
+            <label for="noHp">No. Handphone *</label>
+            <input type="text" id="noHp" class="input mono" required placeholder="081234567890" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="kategoriData">Klasifikasi Data (UU PDP) *</label>
+            <select id="kategoriData" class="input">
+              <option value="Umum">Umum (Identitas dasar, kontak)</option>
+              <option value="Spesifik">Spesifik (Kesehatan, keuangan, biometrik)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="catatanSensitif">Catatan Sensitif</label>
+            <input type="text" id="catatanSensitif" class="input" placeholder="Contoh: Golongan darah / Nomor rekening" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="alamat">Alamat Lengkap *</label>
+          <textarea id="alamat" class="input" rows="2" required placeholder="Jl. Contoh No. 10, Jakarta"></textarea>
+        </div>
+
+        <div class="preview-box">
+          <div class="preview-title">Live Preview Ciphertext Stream XOR (NIK → MySQL Hex):</div>
+          <code id="liveXorPreview" class="mono preview-code">-</code>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Batal</button>
+          <button type="submit" id="saveRecordBtn" class="btn btn-primary">Enkripsi &amp; Simpan ke MySQL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
