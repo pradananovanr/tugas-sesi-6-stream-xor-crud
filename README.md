@@ -53,7 +53,9 @@ tugas-sesi-6-stream-xor-crud/
 ├── database/
 │   ├── init.sql                    # Skema DDL awal tabel data_pribadi
 │   └── dump_mysql.sql              # Dump MySQL database (skema + data terenkripsi)
-├── docker-compose.yml              # Container MySQL 8.0 siap pakai (Docker)
+├── Dockerfile                      # Multi-stage build image aplikasi Golang
+├── .dockerignore
+├── docker-compose.yml              # Orkestrasi container MySQL 8.0 + Golang Web App
 ├── .env.example                    # Contoh konfigurasi environment
 ├── go.mod
 └── README.md
@@ -78,42 +80,45 @@ tugas-sesi-6-stream-xor-crud/
 
 ## 4. Panduan Menjalankan Aplikasi
 
-### Prasyarat
-- **Go** versi 1.25 atau lebih baru
-- **Docker** (Docker Desktop / Docker Engine) atau MySQL 8.0 lokal
+### Opsi A — Menjalankan Full Stack dengan Docker Compose (Rekomendasi)
+Cukup menggunakan **Docker** (Docker Desktop / Docker Engine) tanpa perlu menginstal Go maupun MySQL secara terpisah:
 
-### Langkah 1 — Jalankan MySQL dengan Docker
 ```bash
-docker compose up -d
-```
-Tunggu hingga container `kripto_mysql` berstatus *healthy* (`docker ps`). Database `db_kriptografi_pdp` otomatis dibuat oleh container MySQL, sedangkan tabel `data_pribadi` otomatis dibuat saat aplikasi Golang dijalankan (`database/init.sql` tersedia sebagai referensi skema DDL).
-
-*(Opsional)* Jika ingin me-restore langsung dari file dump MySQL:
-```bash
-docker exec -i kripto_mysql mysql -ukripto_user -pkripto_password db_kriptografi_pdp < database/dump_mysql.sql
+docker compose up -d --build
 ```
 
-### Langkah 2 — Konfigurasi Environment (Opsional)
-Nilai default konfigurasi sudah disesuaikan dengan `docker-compose.yml`. Jika ingin mengubah kunci default atau kredensial DB, salin file contoh berikut:
-```bash
-cp .env.example .env
-```
-
-### Langkah 3 — Jalankan Aplikasi Golang
-```bash
-go run ./cmd/server
-```
-Saat pertama kali dijalankan dan tabel masih kosong, aplikasi otomatis mengisi 4 data simulasi PDP terenkripsi.
+Perintah tersebut akan membangun image aplikasi Golang (`kripto_app`), menjalankan database MySQL 8.0 (`kripto_mysql`), membuat tabel `data_pribadi`, dan otomatis mengisi 4 data simulasi PDP terenkripsi jika tabel masih kosong.
 
 Buka browser dan akses:
 ```text
 http://localhost:8080
 ```
 
-### Langkah 4 — Menjalankan Unit Test
+*(Opsional)* Jika ingin me-restore langsung dari file dump MySQL:
 ```bash
-go test -v ./...
+docker exec -i kripto_mysql mysql -ukripto_user -pkripto_password db_kriptografi_pdp < database/dump_mysql.sql
 ```
+
+Untuk menghentikan container:
+```bash
+docker compose down
+```
+
+### Opsi B — Menjalankan Aplikasi Golang Secara Lokal
+Prasyarat: **Go** versi 1.25 atau lebih baru dan container MySQL berjalan (`docker compose up -d mysql`).
+
+1. *(Opsional)* Salin konfigurasi environment jika ingin mengubah port, kredensial DB, atau kunci default:
+   ```bash
+   cp .env.example .env
+   ```
+2. Jalankan server Golang:
+   ```bash
+   go run ./cmd/server
+   ```
+3. Jalankan unit test:
+   ```bash
+   go test -v ./...
+   ```
 
 ---
 

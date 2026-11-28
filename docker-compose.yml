@@ -18,5 +18,26 @@ services:
       timeout: 5s
       retries: 15
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kripto_app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_PORT: "8080"
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: kripto_user
+      DB_PASSWORD: kripto_password
+      DB_NAME: db_kriptografi_pdp
+      XOR_DEFAULT_KEY: KUNCI-RAHASIA-PDP-2026
+      TZ: Asia/Jakarta
+    ports:
+      - "8080:8080"
+
 volumes:
   mysql_data:
